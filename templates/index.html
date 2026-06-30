@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>USB 摄像头人像追踪</title>
+    <style>
+        /* ============================================================
+           全局样式
+           ============================================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #1a1a2e;
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* ============================================================
+           头部
+           ============================================================ */
+        .header {
+            text-align: center;
+            padding: 24px 16px 8px;
+        }
+
+        .header h1 {
+            font-size: 1.6rem;
+            color: #4fc3f7;
+            margin-bottom: 4px;
+        }
+
+        .header p {
+            font-size: 0.9rem;
+            color: #90a4ae;
+        }
+
+        /* ============================================================
+           视频容器
+           ============================================================ */
+        .video-container {
+            margin: 16px 0;
+            border: 2px solid #4fc3f7;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #000;
+            /* 限制最大宽度，保证在手机上也好看 */
+            max-width: 90vw;
+            box-shadow: 0 4px 20px rgba(79, 195, 247, 0.15);
+        }
+
+        .video-container img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        /* ============================================================
+           状态栏
+           ============================================================ */
+        .status-bar {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin: 8px 16px 16px;
+            font-size: 0.85rem;
+            color: #b0bec5;
+        }
+
+        .status-item {
+            background: #16213e;
+            padding: 6px 14px;
+            border-radius: 16px;
+            border: 1px solid #2a3a5e;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4caf50;
+            margin-right: 6px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        /* ============================================================
+           页脚
+           ============================================================ */
+        .footer {
+            margin-top: auto;
+            padding: 12px;
+            font-size: 0.8rem;
+            color: #546e7a;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 头部标题 -->
+    <div class="header">
+        <h1>🔍 USB 摄像头人像追踪</h1>
+        <p>OpenCV Haar Cascade + Flask 实时视频流</p>
+    </div>
+
+    <!-- 视频画面 -->
+    <!--
+        src 指向 /video_feed，这是一个 MJPEG 流端点
+        浏览器 <img> 标签会持续接收并显示 JPEG 帧，形成流畅视频
+    -->
+    <div class="video-container">
+        <img src="/video_feed" alt="摄像头实时画面" />
+    </div>
+
+    <!-- 状态信息栏 -->
+    <div class="status-bar">
+        <span class="status-item">
+            <span class="status-dot"></span>检测中
+        </span>
+        <span class="status-item" id="resolution">
+            分辨率: --
+        </span>
+        <span class="status-item" id="model">
+            模型: haarcascade
+        </span>
+        <span class="status-item" id="mark">
+            标记: 蓝色矩形 (single_rect)
+        </span>
+    </div>
+
+    <!-- 页脚 -->
+    <div class="footer">
+        运行于树莓派 4B · 局域网内任意设备均可访问
+    </div>
+
+    <!--
+        可选：通过 /api/status 接口获取实际运行参数并显示在状态栏
+    -->
+    <script>
+        // 页面加载后自动获取系统状态信息
+        fetch('/api/status')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('resolution').textContent =
+                    '分辨率: ' + data.resolution;
+                document.getElementById('model').textContent =
+                    '模型: ' + data.detection_model + ' (' + data.cascade_file + ')';
+            })
+            .catch(err => {
+                console.warn('无法获取状态信息:', err);
+            });
+    </script>
+
+</body>
+</html>
