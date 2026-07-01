@@ -24,6 +24,9 @@ import cv2
 import os
 import threading
 import time
+from gpiozero import LED
+from gpiozero import PWMLED, Device
+from gpiozero.pins.rpigpio import RPiGPIOFactory
 from flask import Flask, Response, render_template
 
 # ============================================================
@@ -32,7 +35,11 @@ from flask import Flask, Response, render_template
 
 # USB 摄像头设备索引，通常 0 是第一个 USB 摄像头
 # 如果使用 CSI 摄像头，可能需要改为其他值，或者使用 GStreamer 管道
-CAMERA_INDEX = 2
+Device.pin_factory = RPiGPIOFactory()
+
+CAMERA_INDEX = 0
+led = LED(17)          # BCM编号17
+buzzer = PWMLED(23)
 
 # 摄像头分辨率
 FRAME_WIDTH = 640
@@ -189,6 +196,13 @@ class Camera:
                 flags=cv2.CASCADE_SCALE_IMAGE
             )
 
+            if len(faces)>0:
+                led.on() 
+                buzzer.value = 0.1              # 点亮
+            else:
+                led.off()              # 关闭
+                buzzer.value = 0
+
             # ---- 步骤 3：绘制检测结果 ----
             # 采用 T_System 默认的 single_rect 方式：蓝色矩形框
             for (x, y, w, h) in faces:
@@ -207,6 +221,7 @@ class Camera:
             # ---- 步骤 5：更新线程安全的帧缓存 ----
             with self.lock:
                 self.current_frame_jpeg = jpeg.tobytes()
+
 
     def get_frame(self):
         """
